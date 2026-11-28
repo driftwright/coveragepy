@@ -15,6 +15,7 @@ import platform
 import re
 import signal
 import stat
+import subprocess
 import sys
 import textwrap
 from contextlib import chdir
@@ -1621,6 +1622,55 @@ class ProcessStartupTest(CoverageTest):
             + f"extra data files that were not cleaned up: {data_files!r}"
         )
         assert len(data_files) == 1, msg
+
+    def test_isolated_subprocess_is_not_measured(self) -> None:
+        # https://github.com/coveragepy/coveragepy/issues/2137
+        self.make_file(
+            "coverage.ini",
+            """\
+            [run]
+            parallel = true
+            """,
+        )
+        self.set_environ("COVERAGE_PROCESS_START", "coverage.ini")
+
+        # Modeled on test_locals_at_exit in the stdlib's test_threading: the
+        # __del__ print is lost if coverage measures the process.
+        code = textwrap.dedent("""\
+            import sys
+            print(f"coverage={'coverage' in sys.modules} threading={'threading' in sys.modules}")
+
+            import threading
+
+            class Atexit:
+                def __del__(self):
+                    print("thread_dict.atexit = %r" % thread_dict.atexit)
+
+            thread_dict = threading.local()
+            thread_dict.atexit = "value"
+
+            atexit = Atexit()
+            """)
+
+        def run_child(isolated: bool) -> str:
+            args = [sys.executable]
+            if isolated:
+                args.append("-I")
+            args.extend(["-c", code])
+            return subprocess.run(
+                args, capture_output=True, encoding="utf-8", check=True,
+            ).stdout
+
+        # An isolated subprocess must behave as if coverage weren't installed.
+        out = run_child(isolated=True)
+        assert "coverage=False threading=False" in out
+        assert "thread_dict.atexit = 'value'" in out
+        self.assert_file_count(".coverage.*", 0)
+
+        # A subprocess that isn't isolated is still measured.
+        out = run_child(isolated=False)
+        assert "coverage=True" in out
+        self.assert_file_count(".coverage.*", 1)
 
     def test_subprocess_in_directories(self) -> None:
         # Bug 2025: patch=subprocess didn't find data files from subdirectory

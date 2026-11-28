@@ -1,0 +1,7 @@
+- Fix: the ``.pth`` file installed by coverage.py no longer imports coverage or
+  starts measuring in isolated subprocesses (``python -I``). This restores the
+  behavior before 7.12.1b1, when such subprocesses were never measured
+  automatically, and avoids importing ``threading`` or interfering with
+  interpreter shutdown in them. Fixes `issue 2137`_.
+
+.. _issue 2137: https://github.com/coveragepy/coveragepy/issues/2137

@@ -131,7 +131,8 @@ invoke :func:`coverage.process_startup` when Python processes start.
 
 How you set ``COVERAGE_PROCESS_START`` depends on the details of how you create
 subprocesses.  As long as the environment variable is visible in your
-subprocess, it will work.
+subprocess, it will work.  Isolated interpreters (``python -I``) are an
+exception: they are never auto-measured, even if the variable is set.
 
 You can configure your Python installation to invoke the ``process_startup``
 function by creating a .pth file in your Python installation containing::

@@ -1477,7 +1477,16 @@ def process_startup(
     Returns the :class:`Coverage` instance that was started, or None if it was
     not started by this call.
 
+    Isolated-mode processes (``python -I``) are never started automatically,
+    unless ``force`` is true.
+
     """
+    # Isolated-mode subprocesses should behave as if coverage weren't
+    # installed, so the .pth file and sitecustomize don't interfere with them.
+    # https://github.com/coveragepy/coveragepy/issues/2137
+    if not force and sys.flags.isolated:
+        return None
+
     # This function can be called more than once in a process, for a few
     # reasons.
     #

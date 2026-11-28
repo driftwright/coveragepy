@@ -6,8 +6,14 @@
 # This will become the .pth file for subprocesses.
 
 import os
+import sys
 
-if os.getenv("COVERAGE_PROCESS_START") or os.getenv("COVERAGE_PROCESS_CONFIG"):
+# Isolated-mode subprocesses (python -I) should behave as if coverage were not
+# installed, to avoid interfering with the interpreter's startup and shutdown.
+# https://github.com/coveragepy/coveragepy/issues/2137
+if not sys.flags.isolated and (
+    os.getenv("COVERAGE_PROCESS_START") or os.getenv("COVERAGE_PROCESS_CONFIG")
+):
     try:
         import coverage
     except:  # pylint: disable=bare-except
